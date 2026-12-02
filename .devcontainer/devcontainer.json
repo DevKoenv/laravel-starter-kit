@@ -3,7 +3,15 @@
     "name": "App",
     "dockerComposeFile": ["../compose.yaml"],
     "service": "laravel.test",
-    "workspaceFolder": "/var/www/html",
+    // "workspaceFolder": "/var/www/html",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    "mounts": [
+        {
+            "type": "bind",
+            "source": "${localWorkspaceFolder}",
+            "target": "/workspaces/${localWorkspaceFolderBasename}"
+        }
+    ],
     "runServices": [
         "laravel.test",
         "pgsql",
@@ -49,17 +57,20 @@
                 "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
                 "[css]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
                 "[markdown]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
-                "[php]": { "editor.defaultFormatter": "open-southeners.laravel-pint" },
+                "[php]": {
+                    "editor.defaultFormatter": "open-southeners.laravel-pint"
+                },
                 "intelephense.format.enable": false,
                 "intelephense.telemetry.enabled": false,
-                "window.title": "App${separator}${activeEditorShort}${separator}${profileName}"
+                "window.title": "${localWorkspaceFolderBasename}${separator}${activeEditorShort}${separator}${profileName}"
             }
         }
     },
     "remoteUser": "sail",
-    "forwardPorts": [8000, 5173, 5432, 6379, 8025, 9000, 9001],
+    "forwardPorts": [80, 8000, 5173, 5432, 6379, 8025, 9000, 9001],
     "portsAttributes": {
-        "8000": { "label": "Laravel" },
+        "80": { "label": "Laravel (Sail)" },
+        "8000": { "label": "Laravel (Dev)" },
         "5173": { "label": "Vite" },
         "5432": { "label": "PostgreSQL" },
         "6379": { "label": "Redis" },

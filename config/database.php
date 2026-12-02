@@ -92,10 +92,6 @@ return [
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
-            'direct' => [
-                'username' => env('DB_OWNER_USERNAME'),
-                'password' => env('DB_OWNER_PASSWORD'),
-            ],
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
