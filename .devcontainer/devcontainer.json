@@ -1,0 +1,71 @@
+// https://aka.ms/devcontainer.json
+{
+    "name": "App",
+    "dockerComposeFile": ["../compose.yaml"],
+    "service": "laravel.test",
+    "workspaceFolder": "/var/www/html",
+    "runServices": [
+        "laravel.test",
+        "pgsql",
+        "redis",
+        "mailpit",
+        "rustfs",
+        "rustfs-init"
+    ],
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "xdebug.php-debug",
+                "bmewburn.vscode-intelephense-client",
+                "laravel.vscode-laravel",
+                "onecentlin.laravel-blade",
+                "Vue.volar",
+                "bradlc.vscode-tailwindcss",
+                "VoidZero.vite-plus-extension-pack",
+                "oxc.oxc-vscode",
+                "open-southeners.laravel-pint",
+                "mikestead.dotenv",
+                "EditorConfig.EditorConfig"
+            ],
+            "settings": {
+                "editor.formatOnSave": true,
+                "editor.formatOnSaveMode": "file",
+                "editor.defaultFormatter": "oxc.oxc-vscode",
+                "editor.codeActionsOnSave": {
+                    "source.fixAll.oxc": "explicit"
+                },
+                "oxc.disableNestedConfig": true,
+                "oxc.fmt.disableNestedConfig": true,
+                "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[javascriptreact]": {
+                    "editor.defaultFormatter": "oxc.oxc-vscode"
+                },
+                "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[typescriptreact]": {
+                    "editor.defaultFormatter": "oxc.oxc-vscode"
+                },
+                "[vue]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[css]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[markdown]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+                "[php]": { "editor.defaultFormatter": "open-southeners.laravel-pint" },
+                "intelephense.format.enable": false,
+                "intelephense.telemetry.enabled": false,
+                "window.title": "App${separator}${activeEditorShort}${separator}${profileName}"
+            }
+        }
+    },
+    "remoteUser": "sail",
+    "forwardPorts": [8000, 5173, 5432, 6379, 8025, 9000, 9001],
+    "portsAttributes": {
+        "8000": { "label": "Laravel" },
+        "5173": { "label": "Vite" },
+        "5432": { "label": "PostgreSQL" },
+        "6379": { "label": "Redis" },
+        "8025": { "label": "Mailpit" },
+        "9000": { "label": "S3 / RustFS" },
+        "9001": { "label": "RustFS Console" }
+    },
+    "postCreateCommand": "chown -R 1000:1000 /var/www/html 2>/dev/null || true"
+}
