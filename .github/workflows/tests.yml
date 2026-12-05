@@ -154,10 +154,11 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for script in 10-create-testing-database.sql 20-create-roles.sql; do
+          for script in docker/pgsql/*.sql; do
+            echo "Executing ${script}..."
             docker exec -i "${POSTGRES_CONTAINER}" \
               psql --username=postgres --dbname=app --set=ON_ERROR_STOP=1 \
-              < "docker/pgsql/${script}"
+              < "${script}"
           done
 
       - name: Composer audit
