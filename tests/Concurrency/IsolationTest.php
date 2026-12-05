@@ -17,3 +17,15 @@ it('hides an uncommitted row from a second connection', function () {
         DB::purge('second');
     }
 });
+
+it('shows a committed row to a second connection', function () {
+    $second = $this->secondConnection();
+
+    try {
+        User::factory()->create(['email' => 'committed@example.test']);
+
+        expect($second->table('users')->where('email', 'committed@example.test')->exists())->toBeTrue();
+    } finally {
+        DB::purge('second');
+    }
+});
