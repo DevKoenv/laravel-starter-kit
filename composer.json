@@ -70,6 +70,18 @@
         "types:check": [
             "phpstan analyse"
         ],
+        "ci:pipeline": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run build",
+            "npm run check",
+            "npm run types:check",
+            "@composer validate --strict",
+            "@composer audit --locked",
+            "@lint:check",
+            "@types:check",
+            "@php artisan config:clear --ansi",
+            "@php artisan test"
+        ],
         "test": [
             "@php artisan config:clear --ansi",
             "@lint:check",
