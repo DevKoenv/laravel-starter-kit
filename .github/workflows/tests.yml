@@ -3,36 +3,201 @@ name: tests
 on:
   push:
     branches:
-      - main
+      - master
   pull_request:
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CACHE_STORE: array
+  QUEUE_CONNECTION: sync
+  SESSION_DRIVER: array
+  MAIL_MAILER: array
 
 jobs:
-  ci:
-    runs-on: ubuntu-latest
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - name: Set up PHP
+        uses: shivammathur/setup-php@2.40.0
         with:
           php-version: '8.4'
           tools: composer:v2
           coverage: none
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Locate Composer cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6.1.0
         with:
-          node-version: '22'
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Prepare application environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # The build also runs wayfinder:generate, which the type check needs.
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Lint and format check
+        run: npm run check
+
+      - name: Type check
+        run: npm run types:check
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+
+    # app_owner, not app_runtime: the tests run migrate:fresh, which needs CREATE on schema public.
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: testing
+      DB_USERNAME: app_owner
+      DB_PASSWORD: password
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Locate Composer cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare application environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
+
+      - name: Prepare PostgreSQL roles and testing database
+        id: prepare_db
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for script in 10-create-testing-database.sql 20-create-roles.sql; do
+            docker exec -i "${POSTGRES_CONTAINER}" \
+              psql --username=postgres --dbname=app --set=ON_ERROR_STOP=1 \
+              < "docker/pgsql/${script}"
+          done
+
+      - name: Composer audit
+        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        run: composer audit --locked
+
+      - name: Pint
+        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        run: composer lint:check
+
+      - name: PHPStan
+        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        run: composer types:check
+
+      - name: Tests
+        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        run: php artisan test
+
+      - name: Upload application logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: laravel-logs
+          path: storage/logs
+          if-no-files-found: ignore
+
+  tests-passed:
+    name: Tests passed
+    if: ${{ always() }}
+    needs:
+      - frontend
+      - backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in ${RESULTS}; do
+            [[ "${result}" == "success" ]] || { echo "A required job finished as: ${result}"; exit 1; }
+          done
