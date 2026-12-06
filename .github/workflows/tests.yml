@@ -82,6 +82,9 @@ jobs:
       - name: Type check
         run: npm run types:check
 
+      - name: npm audit
+        run: npm audit --audit-level=high
+
   backend:
     name: Backend
     runs-on: ubuntu-24.04
