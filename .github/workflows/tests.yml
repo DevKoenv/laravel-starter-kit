@@ -1,4 +1,4 @@
-name: tests
+name: Tests
 
 on:
   push:
@@ -76,13 +76,13 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
-      - name: Lint and format check
+      - name: Check formatting and lint
         run: npm run check
 
-      - name: Type check
+      - name: Check TypeScript types
         run: npm run types:check
 
-      - name: npm audit
+      - name: Audit npm dependencies
         run: npm audit --audit-level=high
 
   backend:
@@ -164,19 +164,19 @@ jobs:
               < "${script}"
           done
 
-      - name: Composer audit
+      - name: Audit Composer dependencies
         if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
         run: composer audit --locked
 
-      - name: Pint
+      - name: Check PHP code style (Pint)
         if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
         run: composer lint:check
 
-      - name: PHPStan
+      - name: Analyse PHP (Larastan)
         if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
         run: composer types:check
 
-      - name: Tests
+      - name: Run tests
         if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
         run: php artisan test
 
