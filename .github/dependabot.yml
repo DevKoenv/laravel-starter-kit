@@ -38,3 +38,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # TypeScript 7 drops the JS compiler API that vue-tsc and the Vue SFC
+      # compiler still need. Remove once they support it.
+      - dependency-name: "typescript"
+        versions: [">=7"]
