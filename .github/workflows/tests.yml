@@ -165,15 +165,15 @@ jobs:
           done
 
       - name: Audit Composer dependencies
-        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: composer audit --locked
 
       - name: Check PHP code style (Pint)
-        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: composer lint:check
 
       - name: Analyse PHP (Larastan)
-        if: ${{ !cancelled() && steps.prepare_db.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: composer types:check
 
       - name: Run tests
