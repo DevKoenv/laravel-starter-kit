@@ -14,3 +14,7 @@ pest()->extend(TestCase::class)->in(__DIR__.'/Architecture', __DIR__.'/Unit');
 pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class, UsesSecondConnection::class)
     ->in(__DIR__.'/Concurrency');
+
+pest()->afterEach(function () {
+    $this->truncateDatabaseTables();
+})->in(__DIR__.'/Concurrency');
